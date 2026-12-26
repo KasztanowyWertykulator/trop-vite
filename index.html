@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trop Vite, Ma Puce</title>
+<meta name="claude:search" content="Przeglądarkowa gra o tuningu i wyścigach małego francuskiego hatchbacka z lat 90. Gracz naprawia zużyte części, robi swapy silników i tuning, a potem ściga się na czterech trasach: w mieście, na wsi, w terenie i na plaży. Są skróty, rampy, minimapka, prędkościomierz i tabela wyników. Wygląda jak kadr francuskiego komiksu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<canvas id="gl" aria-label="Widok gry. W garażu przeciągnij, żeby obrócić auto."></canvas>
+
+<section id="menu">
+  <h1><span>Trop vite,</span><span>ma puce!</span></h1>
+  <nav aria-label="Menu główne">
+    <div class="two"><button class="go" data-go="garage">Garaż</button><button class="go alt" data-go="tracks">Wyścig</button></div>
+    <div class="kits" role="group" aria-label="Podgląd gotowych zestawów"><button data-kit="stock">Seria</button><button data-kit="street">Miasto</button><button data-kit="raid">Rajd</button></div>
+    <div class="two"><button data-go="board">Tabela wyników</button><button data-go="settings">Ustawienia</button></div>
+    <button data-go="nick" id="who"></button>
+  </nav>
+</section>
+
+<div id="garage" hidden>
+  <header><button data-go="menu">Menu</button><button data-go="tracks">Wyścig</button><button id="radio">Radio</button><div class="cash" id="cash"></div></header>
+  <div id="stats" aria-live="polite"></div>
+  <div id="sheet"><div id="tabs" role="tablist"></div><div id="parts"></div><div id="buy" hidden></div></div>
+</div>
+
+<div id="boom" aria-hidden="true" hidden><svg viewBox="-100 -60 200 120"><path d="M-92-8-60-22-70-50-34-34-14-58 6-36 40-54 40-28 88-30 62-6 94 14 58 20 64 48 28 32 6 56-14 34-50 50-46 24-90 24-64 6Z" fill="#ffc93c" stroke="#1c1530" stroke-width="5" stroke-linejoin="round"/></svg><b id="boomT"></b></div>
+<div id="mech" hidden><svg viewBox="0 0 96 96" aria-hidden="true"><g stroke="#1c1530" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 96q2-24 36-24t36 24Z" fill="#2b3fd0"/><path d="M36 66h24v12q-12 8-24 0Z" fill="#f3b48f"/><path d="M24 38q0 38 24 38t24-38q0-14-24-14T24 38Z" fill="#f9c6a4"/><path d="M14 30q6-22 38-20 32 2 28 16-6 10-36 8-24-2-30-4Z" fill="#ec3b3b"/><path d="M50 10l4-7" fill="none"/><path d="M48 46q8 10 0 11-8-1-5-7" fill="#f3a07c"/><path d="M26 60q10-8 22 0 12-8 22 0-8 9-22 3-14 6-22-3Z" fill="#2a2438"/><path d="M36 44v3M60 44v3" stroke-width="5"/></g></svg><div><b id="mechF" lang="fr"></b><span id="mechP"></span></div></div>
+
+<div id="race" hidden>
+  <div class="tl"><b id="rt"></b><span>Pozycja <b id="rp"></b></span></div>
+  <canvas id="map" aria-label="Minimapka. Czerwone przerywane linie to skróty."></canvas>
+  <canvas id="dial" aria-label="Prędkościomierz"></canvas>
+  <div class="tb"><button id="pause">Pauza</button><button id="reset2">Na trasę</button></div>
+  <div id="count" aria-live="assertive"></div>
+  <div class="pad left"><button data-in="l" aria-label="Skręt w lewo"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9Z"/></svg></button><button data-in="r" aria-label="Skręt w prawo"><svg viewBox="0 0 24 24"><path d="M8 3l11 9L8 21Z"/></svg></button></div>
+  <div class="pad right"><button data-in="h" class="sm">Ręczny</button><button data-in="b" class="br">Hamulec</button><button data-in="g" class="gas">Gaz</button></div>
+</div>
+
+<div id="tracks" class="modal" hidden><div class="wide" role="dialog" aria-labelledby="tt1"><h2 id="tt1">Wybierz trasę</h2><p>Sprint z trzema rywalami. Czerwona kreska na mapie to skrót.</p><div id="tlist"></div><div class="end"><button data-x="tracks">Wróć</button></div></div></div>
+<div id="board" class="modal" hidden><div role="dialog" aria-labelledby="bh"><h2 id="bh">Tabela wyników</h2><div id="btabs" class="seg"></div><table><thead><tr><th>Miejsce</th><th>Kierowca</th><th>Auto</th><th>Czas</th></tr></thead><tbody id="brows"></tbody></table><p class="note">Tabela jest zapisana na tym urządzeniu. Kierowcy z gry służą jako czasy do pobicia.</p><div class="end"><button data-x="board">Wróć</button></div></div></div>
+<div id="result" class="modal" hidden><div role="dialog" aria-labelledby="rh"><h2 id="rh"></h2><p id="rsum"></p><table><thead><tr><th>Miejsce</th><th>Kierowca</th><th>Auto</th><th>Czas</th></tr></thead><tbody id="rrows"></tbody></table><p id="rwear" class="note"></p><div class="end"><button id="again" class="hot">Jeszcze raz</button><button data-go="garage">Garaż</button><button data-go="tracks">Trasy</button></div></div></div>
+<div id="paused" class="modal" hidden><div role="dialog" aria-labelledby="ph"><h2 id="ph">Pauza</h2><p>Klawiatura: strzałki lub WASD, spacja to hamulec ręczny, R wraca na trasę.</p><div class="end col"><button id="resume" class="hot">Jedź dalej</button><button id="restart">Od nowa</button><button data-go="garage">Zakończ i wróć do garażu</button></div></div></div>
+<div id="nick" class="modal" hidden><form role="dialog" aria-labelledby="nh"><h2 id="nh">Jak Cię wpisać do tabeli?</h2><label for="nickI">Nick kierowcy</label><input id="nickI" maxlength="14" autocomplete="nickname" required placeholder="np. Turbo Igor"><div class="end"><button class="hot">Zapisz nick</button></div></form></div>
+<div id="settings" class="modal" hidden><div role="dialog" aria-labelledby="st"><h2 id="st">Ustawienia</h2>
+  <div class="set">
+    <div><b>Stacja radiowa</b><div class="seg" id="stations"><button data-st="0">Walczyk</button><button data-st="1">Bulwar</button><button data-st="-1">Cisza</button></div></div>
+    <label for="vol">Głośność muzyki<input id="vol" type="range" min="0" max="100"></label>
+    <label for="sfx">Głośność warsztatu i silnika<input id="sfx" type="range" min="0" max="100"></label>
+    <label for="lines">Grubość konturu<input id="lines" type="range" min="0" max="100"></label>
+    <button class="tog" id="voice"></button>
+    <button class="tog" id="reset">Zacznij od nowa: zużyte auto i pełny portfel</button>
+  </div><div class="end"><button data-x="settings" class="hot">Gotowe</button></div></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="js/engine3d.js"></script>
+<script src="js/data.js"></script>
+<script src="js/car-mesh.js"></script>
+<script src="js/garage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/race.js"></script>
+<script src="js/ui.js"></script>
+</body></html>
